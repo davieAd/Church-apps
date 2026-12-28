@@ -1,13 +1,14 @@
 // Двостороння синхронізація «додаток ↔ таблиця». Один раз запустіть setup().
 const URL_ = 'https://ggupnkhuzgpzdrhjpgyu.supabase.co';
 const KEY = 'sb_publishable_p3i3EYymhsI8fucLMBETag_f3pCpCXi';
+const SHEET_ID = '1pN8G0NbZb2efsuFH4gcBUj_x31dgqjYFkE0RysvnRXg';
 const PRI = { 'Високий': '1 - Високий', 'Середній': '2 - Середній', 'Низький': '3 - Низький' };
 
 function setup() {
   PropertiesService.getScriptProperties().setProperty('CODE', 'ВСТАВТЕ_КОД_СЮДИ');
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   // Правка в таблиці йде в додаток одразу, зміни з додатка приходять щохвилини.
-  ScriptApp.newTrigger('sync').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
+  ScriptApp.newTrigger('sync').forSpreadsheet(SpreadsheetApp.openById(SHEET_ID)).onEdit().create();
   ScriptApp.newTrigger('sync').timeBased().everyMinutes(1).create();
   sync();
 }
@@ -58,7 +59,7 @@ function sync() {
 
 function run() {
   const props = PropertiesService.getScriptProperties();
-  const sheet = SpreadsheetApp.getActive().getSheetByName('Додатки');
+  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName('Додатки');
   const apps = rpc('get_state', { since: 0 }).apps;
   const count = Math.max(sheet.getLastRow(), 2) - 1;
   const values = sheet.getRange(2, 1, count, 8).getDisplayValues();
