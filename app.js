@@ -90,7 +90,6 @@ async function showShots(id){
   }
   if(!box.isConnected)return;
   box.innerHTML=shots[id].map(p=>`<figure><img src="${esc(p.img)}" alt="Скріншот"><button class="red" data-s="${+p.id}" ${canSave()?'':'disabled'}>Видалити</button></figure>`).join('')||'<small>Ще немає</small>';
-  box.querySelectorAll('img').forEach(im=>im.onclick=()=>openShot(im.src));
   box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>confirm('Видалити скріншот?')&&send('delete_shot',{shot:+b.dataset.s}));
 }
 function render(){
@@ -101,7 +100,7 @@ function render(){
   const a=db.apps.find(x=>'#'+x.id===location.hash);
   if(!a){
     view.innerHTML=`<header><h1>Додатки для церкви</h1></header>${warn}<div class="row"><button id="add" ${dis}>+ Додаток</button></div>`+
-    Object.entries(GROUPS).map(([g,[t,c]])=>{const l=db.apps.filter(x=>x.group===g);return `<section class="col"><h2 style="background:${c}">${t}<span>${l.length}</span></h2>${l.map(x=>`<a class="app" href="#${esc(x.id)}"><span><b>${esc(x.name)}</b><small>Пріоритет: ${esc(x.pri)}</small></span><span>›</span></a>`).join('')||'<div class="none">Поки немає</div>'}</section>`}).join('')+'<p style="text-align:center"><button class="light" id="cfg">Змінити код</button></p>';
+    Object.entries(GROUPS).map(([g,[t,c]])=>{const l=db.apps.filter(x=>x.group===g);return `<section class="col"><h2 style="background:${c}">${t}<span>${l.length}</span></h2>${l.map(x=>`<a class="app" href="#${esc(x.id)}"><span><b>${esc(x.name)}</b><small>Пріоритет: ${esc(x.pri)}</small></span><span>›</span></a>`).join('')||'<div class="none">Поки немає</div>'}</section>`}).join('')+'<p style="text-align:center"><button class="light" id="cfg">Змінити код</button><br><small>Версія 6</small></p>';
     view.querySelector('#add').onclick=()=>editApp();view.querySelector('#cfg').onclick=settings;return;
   }
   const na=v=>esc(v||'Не вказано');
@@ -111,7 +110,7 @@ function render(){
   <div class="card"><h3>Скріншоти</h3><div id="shots"></div><p><label class="btn light">+ Скріншот<input type="file" id="file" accept="image/*" hidden ${dis}></label></p></div>
   <div class="card"><h3>Оновлення</h3><p>${na(a.updates)}</p></div>
   <div class="card"><p><b>GitHub:</b> ${/^https:\/\//.test(a.git)?`<a href="${esc(a.git)}">${esc(a.git)}</a>`:na(a.git)}</p><p><b>Дедлайн:</b> ${na(a.deadline)}</p><p><b>Примітки:</b> ${na(a.notes)}</p></div>
-  <div class="row"><button class="red" id="del" ${dis}>Видалити додаток</button></div>`;
+  <div class="row"><button class="red" id="del" ${dis}>Видалити додаток</button></div><p style="text-align:center"><small>Версія 6</small></p>`;
   view.querySelector('#file').onchange=e=>e.target.files[0]&&addShot(a.id,e.target.files[0]);showShots(a.id);
   const on=(s,f)=>view.querySelectorAll(s).forEach(e=>e.onclick=()=>f(e));
   on('#edit',()=>editApp(a));on('#addfn',()=>editFn(a.id,-1));on('[data-e]',e=>editFn(a.id,+e.dataset.e));
@@ -129,6 +128,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 // Просимо телефон не очищати збережений код.
 navigator.storage?.persist?.().catch(()=>{});
 
+view.addEventListener('click',e=>{const im=e.target.closest('#shots img');if(im){e.preventDefault();openShot(im.src)}});
 // Перегляд скріншота: збільшення двома пальцями або подвійним дотиком, перетягування, завантаження.
 function openShot(src){
   const v=document.createElement('div');v.id='viewer';
