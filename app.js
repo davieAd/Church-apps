@@ -75,9 +75,10 @@ function settings(){
 }
 function addShot(id,file){
   const img=new Image(),url=URL.createObjectURL(file);
-  img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');
-    c.width=img.width*k;c.height=img.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-    URL.revokeObjectURL(url);send('add_shot',{app:id,img:c.toDataURL('image/jpeg',.75)})};
+  img.onload=()=>{const draw=(max,q)=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=img.width*k;c.height=img.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
+    let max=2400,data=draw(max,.85);while(data.length>880000){max*=.85;data=draw(max,.8)}
+    URL.revokeObjectURL(url);send('add_shot',{app:id,img:data})};
   img.onerror=()=>alert('Не вдалося відкрити картинку.');img.src=url;
 }
 async function showShots(id){
@@ -89,6 +90,7 @@ async function showShots(id){
   }
   if(!box.isConnected)return;
   box.innerHTML=shots[id].map(p=>`<figure><img src="${esc(p.img)}" alt="Скріншот"><button class="red" data-s="${+p.id}" ${canSave()?'':'disabled'}>Видалити</button></figure>`).join('')||'<small>Ще немає</small>';
+  box.querySelectorAll('img').forEach(im=>im.onclick=()=>openShot(im.src));
   box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>confirm('Видалити скріншот?')&&send('delete_shot',{shot:+b.dataset.s}));
 }
 function render(){
@@ -116,7 +118,7 @@ function render(){
   on('[data-d]',e=>confirm('Видалити функцію?')&&save(a.id,x=>x.fns.splice(+e.dataset.d,1)));
   on('#del',()=>confirm('Видалити «'+a.name+'»?')&&send('delete_app',{app_id:a.id,expected:a.ver},()=>location.hash=''));
 }
-addEventListener('hashchange',()=>{form=null;render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{document.getElementById('viewer')?.remove();form=null;render();scrollTo(0,0)});
 addEventListener('online',()=>{render();load()});addEventListener('offline',()=>{net.hidden=false;if(!form)render()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();load();
@@ -126,3 +128,32 @@ setInterval(()=>{if(!document.hidden&&!busy)load()},3000);
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 // Просимо телефон не очищати збережений код.
 navigator.storage?.persist?.().catch(()=>{});
+
+// Перегляд скріншота: збільшення двома пальцями або подвійним дотиком, перетягування, завантаження.
+function openShot(src){
+  const v=document.createElement('div');v.id='viewer';
+  v.innerHTML='<div class="stage"><img alt="Скріншот"></div><div class="bar"><button id="vclose">✕ Закрити</button><button id="vsave">⬇ Завантажити</button></div>';
+  const stage=v.querySelector('.stage'),img=v.querySelector('img');img.src=src;document.body.append(v);
+  let k=1,x=0,y=0,last=0,moved=false;const pts=new Map();
+  const apply=()=>{const mx=stage.clientWidth*(k-1)/2,my=stage.clientHeight*(k-1)/2;x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y));img.style.transform=`translate(${x}px,${y}px) scale(${k})`};
+  // збільшуємо навколо точки (px,py), рахуючи від центру
+  const zoom=(n,px,py)=>{n=Math.max(1,Math.min(6,n));x=px-(px-x)*n/k;y=py-(py-y)*n/k;k=n;apply()};
+  const rel=e=>{const r=stage.getBoundingClientRect();return{x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2}};
+  stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);if(!pts.size)moved=false;pts.set(e.pointerId,rel(e))};
+  stage.onpointermove=e=>{const old=pts.get(e.pointerId);if(!old)return;const p=rel(e),o=[...pts].find(([id])=>id!==e.pointerId)?.[1];
+    if(Math.hypot(p.x-old.x,p.y-old.y)>2)moved=true;
+    if(o){const d0=Math.hypot(old.x-o.x,old.y-o.y),d1=Math.hypot(p.x-o.x,p.y-o.y);x+=(p.x-old.x)/2;y+=(p.y-old.y)/2;if(d0)zoom(k*d1/d0,(p.x+o.x)/2,(p.y+o.y)/2)}
+    else{x+=p.x-old.x;y+=p.y-old.y;apply()}
+    pts.set(e.pointerId,p)};
+  stage.onpointerup=e=>{pts.delete(e.pointerId);if(pts.size||moved)return;const now=Date.now(),p=rel(e);
+    if(now-last<300){zoom(k>1?1:2.5,p.x,p.y);last=0}else last=now};
+  stage.onpointercancel=e=>pts.delete(e.pointerId);
+  v.querySelector('#vclose').onclick=()=>v.remove();
+  v.querySelector('#vsave').onclick=async()=>{
+    const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0));
+    const type=src.slice(5,src.indexOf(';')),file=new File([bytes],'screenshot-'+Date.now()+(type==='image/png'?'.png':'.jpg'),{type});
+    // На iPhone відкривається меню «Поділитися» → «Зберегти зображення».
+    if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+}
