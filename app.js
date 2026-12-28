@@ -98,8 +98,8 @@ function render(){
   if(!db){view.innerHTML=`<header><h1>Додатки для церкви</h1></header>${warn}<div class="card">${code?'Завантаження даних…':'Введіть церковний код, щоб побачити дані.'}<div class="row" style="margin-top:12px"><button id="cfg">Код</button></div></div>`;view.querySelector('#cfg').onclick=settings;return}
   const a=db.apps.find(x=>'#'+x.id===location.hash);
   if(!a){
-    view.innerHTML=`<header><h1>Додатки для церкви</h1></header>${warn}<div class="row"><button id="add" ${dis}>+ Додаток</button><button class="light" id="cfg">Код</button></div>`+
-    Object.entries(GROUPS).map(([g,[t,c]])=>{const l=db.apps.filter(x=>x.group===g);return `<section class="col"><h2 style="background:${c}">${t}<span>${l.length}</span></h2>${l.map(x=>`<a class="app" href="#${esc(x.id)}"><span><b>${esc(x.name)}</b><small>Пріоритет: ${esc(x.pri)}</small></span><span>›</span></a>`).join('')||'<div class="none">Поки немає</div>'}</section>`}).join('');
+    view.innerHTML=`<header><h1>Додатки для церкви</h1></header>${warn}<div class="row"><button id="add" ${dis}>+ Додаток</button></div>`+
+    Object.entries(GROUPS).map(([g,[t,c]])=>{const l=db.apps.filter(x=>x.group===g);return `<section class="col"><h2 style="background:${c}">${t}<span>${l.length}</span></h2>${l.map(x=>`<a class="app" href="#${esc(x.id)}"><span><b>${esc(x.name)}</b><small>Пріоритет: ${esc(x.pri)}</small></span><span>›</span></a>`).join('')||'<div class="none">Поки немає</div>'}</section>`}).join('')+'<p style="text-align:center"><button class="light" id="cfg">Змінити код</button></p>';
     view.querySelector('#add').onclick=()=>editApp();view.querySelector('#cfg').onclick=settings;return;
   }
   const na=v=>esc(v||'Не вказано');
@@ -124,3 +124,5 @@ setInterval(()=>{if(!document.hidden&&!busy)load()},3000);
 // Без збільшення двома пальцями й подвійним дотиком (iOS ігнорує налаштування viewport).
 ['gesturestart','gesturechange','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+// Просимо телефон не очищати збережений код.
+navigator.storage?.persist?.().catch(()=>{});
