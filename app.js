@@ -121,3 +121,6 @@ addEventListener('online',()=>{render();load()});addEventListener('offline',()=>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();load();
 setInterval(()=>{if(!document.hidden&&!busy)load()},3000);
+// Без збільшення двома пальцями й подвійним дотиком (iOS ігнорує налаштування viewport).
+['gesturestart','gesturechange','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});

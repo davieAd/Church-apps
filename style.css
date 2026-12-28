@@ -14,3 +14,4 @@ button.light,.btn.light{background:#e9e6fa;color:#2b2560}button.red{background:#
 label{display:block;font-weight:700;margin-bottom:12px}input,textarea,select{display:block;width:100%;font:inherit;font-size:16px;margin-top:4px;padding:10px;border:1px solid #cfcbe8;border-radius:10px;background:#fff;color:inherit}
 p{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}h3{margin-bottom:8px}
 figure{margin-bottom:12px}figure img{width:100%;border-radius:12px;border:1px solid #e6e4f3;display:block;margin-bottom:6px}
+html,body,body *{touch-action:pan-x pan-y}
